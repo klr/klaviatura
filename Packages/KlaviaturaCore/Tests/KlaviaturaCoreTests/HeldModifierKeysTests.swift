@@ -41,4 +41,27 @@ struct HeldModifierKeysTests {
         #expect(held(keys) == [true, true])
         #expect(keys.isHeld(UInt16(kVK_CapsLock), .capsLock))
     }
+
+    @Test func onlyBelievesTheFunctionKeyItself() {
+        let function = UInt16(kVK_Function)
+        var keys = HeldModifierKeys()
+        // Reported from the start, and along with another key, without being held.
+        keys.update(.function, changedKeyCode: nil)
+        #expect(!keys.isHeld(function, .function))
+        keys.update([.function, .shift], changedKeyCode: left)
+        #expect(!keys.isHeld(function, .function))
+        #expect(held(keys) == [true, false])
+
+        keys.update([.function, .shift], changedKeyCode: function)
+        #expect(keys.isHeld(function, .function))
+        keys.update(.function, changedKeyCode: left)
+        #expect(keys.isHeld(function, .function))
+        keys.update([], changedKeyCode: function)
+        #expect(!keys.isHeld(function, .function))
+
+        // The key can come up unnoticed while the keyboard is hidden.
+        keys.update(.function, changedKeyCode: function)
+        keys.update(.function, changedKeyCode: nil)
+        #expect(!keys.isHeld(function, .function))
+    }
 }

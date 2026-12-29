@@ -11,7 +11,12 @@ public struct HeldModifierKeys: Sendable {
     public init() {}
 
     public mutating func update(_ modifiers: KeyModifiers, changedKeyCode: UInt16?) {
+        // macOS can go on reporting fn after the key came up, so only believe the key itself.
+        let wasFunctionHeld = changedKeyCode != nil && self.modifiers.contains(.function)
         self.modifiers = modifiers
+        if changedKeyCode != UInt16(kVK_Function), !wasFunctionHeld {
+            self.modifiers.remove(.function)
+        }
         for (modifier, sides) in Self.sides where !modifiers.contains(modifier) {
             keyCodes.subtract(sides)
         }
