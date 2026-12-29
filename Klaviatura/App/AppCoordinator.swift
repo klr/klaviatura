@@ -21,7 +21,7 @@ final class AppCoordinator {
 
     /// Set by "Show Keyboard" and "Hide Keyboard". Lasts until the layout changes.
     private var manualVisibility: Bool?
-    private var lastSourceID: String?
+    private var lastSource: InputSource?
     private var isPreviewing = false
     private var appObserver: NSObjectProtocol?
 
@@ -83,9 +83,9 @@ final class AppCoordinator {
 
     private func applyState() {
         let current = inputSources.current
-        if current?.id != lastSourceID {
-            lastSourceID = current?.id
-            manualVisibility = nil
+        if current?.id != lastSource?.id { manualVisibility = nil }
+        if current != lastSource {
+            lastSource = current
             model.setSource(current)
         }
         suggestions.language = preferences.showsSuggestions ? current?.profile.spellingLanguage : nil

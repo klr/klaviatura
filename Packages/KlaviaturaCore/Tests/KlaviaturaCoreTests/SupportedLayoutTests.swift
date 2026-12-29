@@ -17,7 +17,8 @@ struct SupportedLayout: Sendable, CustomTestStringConvertible {
     var testDescription: String { name }
 }
 
-/// The 30 layouts listed in the README. Chinese is in three times, once for each way to type it.
+/// The 30 layouts listed in the README. Chinese is in twice, for Zhuyin and Cangjie. Pinyin is typed
+/// with whichever Latin layout the user has, so it has a test of its own.
 let supportedLayouts = [
     SupportedLayout(
         name: "U.S. English", id: "com.apple.keylayout.US",
@@ -136,10 +137,6 @@ let supportedLayouts = [
         rows: ["た て い す か ん な に ら せ ゛ む", "ち と し は き く ま の り れ け へ", "` つ さ そ ひ こ み も ね る め"],
         badge: "あ", showsByDefault: true),
     SupportedLayout(
-        name: "Chinese, Pinyin", id: "com.apple.inputmethod.SCIM.ITABC",
-        rows: ["q w e r t y u i o p 【 】", "a s d f g h j k l ； ' 、", "· z x c v b n m ， 。 /"],
-        badge: "拼音"),
-    SupportedLayout(
         name: "Chinese, Zhuyin", id: "com.apple.inputmethod.TCIM.Zhuyin",
         rows: ["ㄆ ㄊ ㄍ ㄐ ㄔ ㄗ ㄧ ㄛ ㄟ ㄣ 「 」", "ㄇ ㄋ ㄎ ㄑ ㄕ ㄘ ㄨ ㄜ ㄠ ㄤ ' 、", "· ㄈ ㄌ ㄏ ㄒ ㄖ ㄙ ㄩ ㄝ ㄡ ㄥ"],
         badge: "注音", showsByDefault: true),
@@ -171,7 +168,7 @@ struct SupportedLayoutTests {
     }
 
     @Test func latinInputMethodsHaveNoLettersOfTheirOwn() throws {
-        for id in ["Kotoeri.RomajiTyping.Japanese", "VietnameseIM.VietnameseTelex"] {
+        for id in ["SCIM.ITABC", "Kotoeri.RomajiTyping.Japanese", "VietnameseIM.VietnameseTelex"] {
             let source = try installedSource("com.apple.inputmethod." + id)
             #expect(source.isInputMethod && source.hasLatinKeys && source.layoutData == nil)
             #expect(source.profile.spellingLanguage == nil)
@@ -180,8 +177,11 @@ struct SupportedLayoutTests {
 
     @Test func inputMethodOnAFrenchLayoutStillHasLatinKeys() throws {
         var romaji = try installedSource("com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese")
+        let before = romaji
         romaji.layoutData = try installedSource("com.apple.keylayout.French").layoutData
         #expect(romaji.hasLatinKeys)
+        // The keys have to be drawn again, although it is the same input method.
+        #expect(romaji != before)
     }
 }
 

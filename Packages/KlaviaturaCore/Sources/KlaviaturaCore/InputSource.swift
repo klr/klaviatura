@@ -33,9 +33,9 @@ public struct InputSource: Identifiable, Hashable, Sendable {
         self.layoutData = layoutData
     }
 
-    // The identifier is unique, so there is no need to compare kilobytes of layout data.
+    // An input method can change the layout it is typed with, so the identifier is not enough.
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.id == rhs.id && lhs.name == rhs.name
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.layoutData == rhs.layoutData
     }
 
     public func hash(into hasher: inout Hasher) {

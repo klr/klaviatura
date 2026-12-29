@@ -53,12 +53,21 @@ public final class InputSourceStore {
         guard let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
             var source = InputSource(current)
         else { return nil }
-        if source.layoutData == nil {
-            // Pinyin, Romaji and the like are typed with a Latin layout that the user picks.
-            let layout = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue()
-            source.layoutData = layout?.property(kTISPropertyUnicodeKeyLayoutData)
-        }
+        if source.layoutData == nil { source.layoutData = currentLatinLayout()?.layoutData }
         return source
+    }
+
+    /// The layout that Pinyin, Romaji and the like are typed with.
+    ///
+    /// An input method picks it a moment after it is selected, and macOS then sends another
+    /// notification. Until then the layout can still be the one from the last input method, such
+    /// as kana, so use the last Latin one instead.
+    private static func currentLatinLayout() -> InputSource? {
+        let layouts = [
+            TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+            TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
+        ]
+        return layouts.compactMap { $0.flatMap(InputSource.init) }.first(where: \.isLatin)
     }
 
     /// Keyboard layouts known to macOS. Pass `true` to include those not turned on in Settings.

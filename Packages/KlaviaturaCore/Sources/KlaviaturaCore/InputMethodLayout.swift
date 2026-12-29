@@ -5,8 +5,8 @@ import Foundation
 ///
 /// An input method turns keys into text on its own, so macOS has no key data for it. For the
 /// ones that write with their own letters, macOS does have a layout showing where those letters
-/// are, which it leaves out of Settings. Methods that are not listed here, such as Romaji and
-/// Telex, are typed with an ordinary Latin layout.
+/// are, which it leaves out of Settings. Methods that are not listed here, such as Pinyin, Romaji
+/// and Telex, are typed with an ordinary Latin layout.
 enum InputMethodLayout {
     private static let layouts = [
         "Korean.2SetKorean": "2SetHangul",
@@ -15,8 +15,6 @@ enum InputMethodLayout {
         "Kotoeri.KanaTyping.Japanese": "KANA",
         "Kotoeri.KanaTyping.Japanese.Katakana": "KANA",
         "Kotoeri.KanaTyping.Japanese.HalfWidthKana": "KANA",
-        "SCIM.ITABC": "PinyinKeyboard",
-        "TCIM.Pinyin": "TraditionalPinyinKeyboard",
         "TCIM.Zhuyin": "ZhuyinBopomofo",
         "TCIM.ZhuyinEten": "ZhuyinEten",
         "TCIM.Cangjie": "CangjieKeyboard",
