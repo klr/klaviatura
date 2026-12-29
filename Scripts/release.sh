@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds a disk image that opens on any Mac: signed with Developer ID and notarized by Apple.
 #
-#   Scripts/release.sh 1.0            makes build/Release/Klaviatura-1.0.dmg
-#   Scripts/release.sh 1.0 --draft    also adds it to a draft release on GitHub
+#   Scripts/release.sh 0.1.0            makes build/Release/Klaviatura-0.1.0.dmg
+#   Scripts/release.sh 0.1.0 --draft    also adds it to a draft release on GitHub
 #
 # See "Releasing" in README.md for the one-time setup.
 set -euo pipefail
@@ -32,7 +32,7 @@ notarize() {
 
 # Check everything that can go wrong before spending time on a build.
 
-[[ $version =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || fail "give a version, for example: Scripts/release.sh 1.0"
+[[ $version =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || fail "give a version, for example: Scripts/release.sh 0.1.0"
 [[ -z $option || $option == --draft ]] || fail "unknown option: $option"
 
 team=$(awk '/DEVELOPMENT_TEAM/ { gsub(/;/, ""); print $3; exit }' Klaviatura.xcodeproj/project.pbxproj)
