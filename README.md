@@ -119,6 +119,23 @@ xcrun swift-format format --in-place --recursive Klaviatura Packages/KlaviaturaC
 
 Debug builds take two launch arguments: `-KeyboardShape ansi` (or `iso`) draws another key arrangement, and `-AnimationSpeed 0.1` slows the show and hide animation down.
 
+### Releasing
+
+```bash
+Scripts/release.sh 1.0 --draft
+```
+
+This builds the app, signs it, has Apple check it and puts the finished disk image in a draft release on GitHub. Nobody else sees the draft until you publish it. Without `--draft`, the disk image only ends up in `build/Release`.
+
+It needs two things on your Mac, once:
+
+1. A **Developer ID Application** certificate, made in Xcode under **Settings › Apple Accounts › Manage Certificates**. Only the team’s Account Holder can make one.
+2. A sign-in for Apple’s notary service, saved in the keychain. This asks for an Apple ID and an [app-specific password](https://support.apple.com/102654), or an App Store Connect API key:
+
+   ```bash
+   xcrun notarytool store-credentials klaviatura
+   ```
+
 ### Private macOS functions
 
 The Dock’s exact position, full-screen detection and the menu bar labels come from undocumented functions, so Klaviatura cannot go on the App Store. Each one is looked up while the app runs and has a fallback if it goes missing. All but one are in [PrivateAPI.swift](Klaviatura/System/PrivateAPI.swift); the label lookup is in [InputSource.swift](Packages/KlaviaturaCore/Sources/KlaviaturaCore/InputSource.swift).
