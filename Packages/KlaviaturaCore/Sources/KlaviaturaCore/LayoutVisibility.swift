@@ -7,18 +7,18 @@ public struct LayoutVisibility: Equatable, Sendable {
         self.choices = choices
     }
 
-    /// Unfamiliar scripts are where an overview helps most, so those are on by default.
+    /// Unfamiliar letters are where an overview helps most, so those are on by default.
     public func isShown(for source: InputSource) -> Bool {
-        choices[source.id] ?? !source.isLatin
+        choices[source.id] ?? !source.hasLatinKeys
     }
 
     public mutating func setShown(_ isShown: Bool, for source: InputSource) {
         choices[source.id] = isShown
     }
 
-    /// With only Latin layouts nothing would ever appear, so turn on the one in use.
+    /// With only Latin keys nothing would ever appear, so turn on the one in use.
     public mutating func applyFirstLaunchDefaults(sources: [InputSource], current: InputSource?) {
-        guard choices.isEmpty, let current, sources.allSatisfy(\.isLatin) else { return }
+        guard choices.isEmpty, let current, sources.allSatisfy(\.hasLatinKeys) else { return }
         choices[current.id] = true
     }
 }

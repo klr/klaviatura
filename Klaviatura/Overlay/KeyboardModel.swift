@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import KlaviaturaCore
 import Observation
 
@@ -27,6 +28,7 @@ final class KeyModel: Identifiable {
 final class KeyboardModel {
     private(set) var keys: [KeyModel] = []
     private(set) var suggestions: [Suggestion] = []
+    private(set) var isRightToLeft = false
     /// Drives the appear and disappear animation.
     var isPresented = false
     /// Where the suggestions are drawn, so only that area takes clicks.
@@ -47,6 +49,8 @@ final class KeyboardModel {
 
     func setSource(_ source: InputSource?) {
         self.source = source
+        let isRightToLeft = source?.isRightToLeft ?? false
+        if isRightToLeft != self.isRightToLeft { self.isRightToLeft = isRightToLeft }
         updateLegends()
     }
 
@@ -92,23 +96,29 @@ final class KeyboardModel {
     }
 
     private func updateLegends() {
-        guard let source, let translator = KeyTranslator(source: source) else { return }
+        // Without key data the keys go blank, rather than keep the letters of the last layout.
+        let translator = source.flatMap { KeyTranslator(source: $0) }
+        let locale = Locale(identifier: source?.languages.first ?? "")
         let state = modifiers.characterModifiers
         for model in keys where model.key.role == .character {
-            let legend = translator.legend(for: model.key.keyCode, modifiers: state)
+            let legend = translator?.legend(for: model.key.keyCode, modifiers: state) ?? .empty
             if legend != model.legend { model.legend = legend }
 
-            let shiftLegend = state.isEmpty ? Self.shiftLegend(for: model.key, legend, translator) : nil
+            var shiftLegend =
+                state.isEmpty ? translator?.legend(for: model.key.keyCode, modifiers: .shift) : nil
+            if let shifted = shiftLegend, !Self.isWorthShowing(shifted, with: legend, locale) {
+                shiftLegend = nil
+            }
             if shiftLegend != model.shiftLegend { model.shiftLegend = shiftLegend }
         }
     }
 
-    private static func shiftLegend(
-        for key: PhysicalKey, _ legend: KeyLegend, _ translator: KeyTranslator
-    ) -> KeyLegend? {
-        let shifted = translator.legend(for: key.keyCode, modifiers: .shift)
-        guard !shifted.text.isEmpty, shifted.text != legend.text else { return nil }
-        return shifted.text == legend.text.uppercased() ? nil : shifted
+    /// A capital letter says nothing new. The locale matters in Turkish, where i becomes İ.
+    private static func isWorthShowing(
+        _ shifted: KeyLegend, with legend: KeyLegend, _ locale: Locale
+    ) -> Bool {
+        !shifted.text.isEmpty && shifted.text != legend.text
+            && shifted.text != legend.text.uppercased(with: locale)
     }
 
     private func updateModifierKeys() {

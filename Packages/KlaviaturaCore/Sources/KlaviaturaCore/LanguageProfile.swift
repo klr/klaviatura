@@ -1,10 +1,11 @@
+import Carbon
 import Foundation
 
 /// Per-language settings that macOS does not provide on its own.
 ///
-/// Characters, key positions and names all come from the system, so most layouts need nothing
-/// here. Add an entry to `builtIn` when a layout should use a specific spelling dictionary
-/// (American rather than British English, say) or a different menu bar badge.
+/// Characters, key positions, names and languages all come from the system, so most layouts need
+/// nothing here. Add an entry to `builtIn` when a layout should use another spelling dictionary
+/// than its language suggests, or a different menu bar badge.
 public struct LanguageProfile: Sendable, Equatable {
     /// Input source identifiers this profile applies to.
     public let inputSourceIDs: Set<String>
@@ -20,29 +21,24 @@ public struct LanguageProfile: Sendable, Equatable {
     }
 
     public static let builtIn: [LanguageProfile] = [
+        // macOS only says "en", which is the American dictionary.
         LanguageProfile(
             inputSourceIDs: [
-                "com.apple.keylayout.Swedish-Pro",
-                "com.apple.keylayout.Swedish",
+                "com.apple.keylayout.British",
+                "com.apple.keylayout.British-PC",
             ],
-            spellingLanguage: "sv"
+            spellingLanguage: "en_GB"
         ),
+        // The European dictionary corrects words but does not complete them. The Brazilian one
+        // does both, and knows European words such as "autocarro" too.
         LanguageProfile(
             inputSourceIDs: [
-                "com.apple.keylayout.Ukrainian-PC",
-                "com.apple.keylayout.Ukrainian",
-                "com.apple.keylayout.Ukrainian-QWERTY",
+                "com.apple.keylayout.Portuguese",
+                "com.apple.keylayout.Brazilian-Pro",
+                "com.apple.keylayout.Brazilian",
+                "com.apple.keylayout.Brazilian-ABNT2",
             ],
-            spellingLanguage: "uk"
-        ),
-        // In the macOS dictionaries, plain "en" is American English.
-        LanguageProfile(
-            inputSourceIDs: [
-                "com.apple.keylayout.US",
-                "com.apple.keylayout.ABC",
-                "com.apple.keylayout.USInternational-PC",
-            ],
-            spellingLanguage: "en"
+            spellingLanguage: "pt_BR"
         ),
     ]
 
@@ -51,18 +47,33 @@ public struct LanguageProfile: Sendable, Equatable {
         if let match = builtIn.first(where: { $0.inputSourceIDs.contains(source.id) }) {
             return match
         }
+        // An input method holds on to a word until it is finished, and most suggest words
+        // themselves.
         return LanguageProfile(
             inputSourceIDs: [source.id],
-            spellingLanguage: source.languages.first
+            spellingLanguage: source.isInputMethod ? nil : source.languages.first
         )
     }
 }
 
 extension InputSource {
-    /// Whether the layout types Latin letters. Decides the first-launch defaults and the badge.
+    /// Whether the language is written with Latin letters. Decides the badge.
     public var isLatin: Bool {
         guard let language = languages.first else { return true }
         return Locale.Language(identifier: language).script?.identifier == "Latn"
+    }
+
+    public var isRightToLeft: Bool {
+        guard let language = languages.first else { return false }
+        return Locale.Language(identifier: language).characterDirection == .rightToLeft
+    }
+
+    /// Whether the keys show Latin letters. That is not the same as the language using them:
+    /// Pinyin writes Chinese with the keys A to Z.
+    public var hasLatinKeys: Bool {
+        guard isInputMethod else { return isLatin }
+        guard let translator = KeyTranslator(source: self) else { return true }
+        return translator.legend(for: UInt16(kVK_ANSI_A)).text.allSatisfy(\.isASCII)
     }
 
     /// The label for the menu bar. Like macOS, uses a plain "A" when this is the only Latin

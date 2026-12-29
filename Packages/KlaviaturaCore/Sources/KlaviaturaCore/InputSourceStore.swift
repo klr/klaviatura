@@ -50,8 +50,15 @@ public final class InputSourceStore {
     }
 
     private static func currentSource() -> InputSource? {
-        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return nil }
-        return InputSource(source)
+        guard let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+            var source = InputSource(current)
+        else { return nil }
+        if source.layoutData == nil {
+            // Pinyin, Romaji and the like are typed with a Latin layout that the user picks.
+            let layout = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue()
+            source.layoutData = layout?.property(kTISPropertyUnicodeKeyLayoutData)
+        }
+        return source
     }
 
     /// Keyboard layouts known to macOS. Pass `true` to include those not turned on in Settings.

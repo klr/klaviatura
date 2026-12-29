@@ -5,17 +5,25 @@ import Testing
 @MainActor
 struct LanguageProfileTests {
     @Test(arguments: [
-        ("com.apple.keylayout.Swedish-Pro", "sv", true),
-        ("com.apple.keylayout.Ukrainian-PC", "uk", false),
-        ("com.apple.keylayout.US", "en", true),
-        ("com.apple.keylayout.ABC", "en", true),
-        ("com.apple.keylayout.German", "de", true),
-        ("com.apple.keylayout.Greek", "el", false),
+        ("com.apple.keylayout.Ukrainian-QWERTY", "uk"),
+        ("com.apple.keylayout.ABC", "en"),
+        ("com.apple.keylayout.USInternational-PC", "en"),
+        ("com.apple.keylayout.British-PC", "en_GB"),
+        ("com.apple.keylayout.SwissGerman", "de"),
+        ("com.apple.keylayout.CanadianFrench-PC", "fr"),
+        ("com.apple.keylayout.Brazilian-ABNT2", "pt_BR"),
     ])
-    func languageAndScript(id: String, language: String, isLatin: Bool) throws {
-        let source = try installedSource(id)
-        #expect(source.profile.spellingLanguage == language)
-        #expect(source.isLatin == isLatin)
+    func variantsUseTheRightDictionary(id: String, language: String) throws {
+        #expect(try installedSource(id).profile.spellingLanguage == language)
+    }
+
+    @Test func onlySomeScriptsRunFromRightToLeft() throws {
+        for id in ["Arabic", "Hebrew", "Persian-ISIRI2901"] {
+            #expect(try installedSource("com.apple.keylayout." + id).isRightToLeft)
+        }
+        for id in ["US", "Ukrainian-PC", "Devanagari", "Thai"] {
+            #expect(try !installedSource("com.apple.keylayout." + id).isRightToLeft)
+        }
     }
 
     @Test func badgesFollowTheSystemMenu() throws {

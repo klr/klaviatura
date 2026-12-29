@@ -88,17 +88,23 @@ private struct CharacterLabel: View {
     let isPressed: Bool
     let unit: CGFloat
 
+    /// Makes room for the small character next to one that would otherwise touch it.
+    private var inset: CGFloat {
+        shiftLegend != nil && legend.isFullWidth ? unit * 0.05 : 0
+    }
+
     var body: some View {
         ZStack {
-            Text(verbatim: legend.text)
+            Text(verbatim: legend.label)
                 .font(.system(size: unit * 0.42, weight: .medium))
                 .foregroundStyle(
                     legend.isDead && !isPressed ? AnyShapeStyle(.orange) : AnyShapeStyle(.foreground)
                 )
                 .id(legend)
                 .transition(.opacity)
+                .offset(x: inset, y: inset)
             if let shiftLegend {
-                Text(verbatim: shiftLegend.text)
+                Text(verbatim: shiftLegend.label)
                     .font(.system(size: unit * 0.23, weight: .medium))
                     .foregroundStyle(
                         shiftLegend.isDead && !isPressed ? AnyShapeStyle(.orange) : AnyShapeStyle(.foreground)

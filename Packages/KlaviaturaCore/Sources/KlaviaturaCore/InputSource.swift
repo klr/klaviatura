@@ -11,20 +11,25 @@ public struct InputSource: Identifiable, Hashable, Sendable {
     public let languages: [String]
     /// The short label macOS draws in its own input menu, for example "УК".
     public let systemBadge: String?
-    /// Compiled key data (`uchr`). `nil` for input methods that have no layout of their own.
-    public let layoutData: Data?
+    /// Whether this turns several keys into one character, like the ones for Japanese and Chinese.
+    public let isInputMethod: Bool
+    /// Compiled key data (`uchr`). `nil` for input methods typed with an ordinary Latin layout.
+    /// `InputSourceStore` fills it in for the one in use.
+    public internal(set) var layoutData: Data?
 
     public init(
         id: String,
         name: String,
         languages: [String],
         systemBadge: String? = nil,
+        isInputMethod: Bool = false,
         layoutData: Data? = nil
     ) {
         self.id = id
         self.name = name
         self.languages = languages
         self.systemBadge = systemBadge
+        self.isInputMethod = isInputMethod
         self.layoutData = layoutData
     }
 
@@ -50,7 +55,10 @@ extension InputSource {
             name: source.property(kTISPropertyLocalizedName) ?? id,
             languages: source.property(kTISPropertyInputSourceLanguages) ?? [],
             systemBadge: Self.systemBadge(of: source),
+            isInputMethod: source.property(kTISPropertyInputSourceType)
+                != kTISTypeKeyboardLayout as String,
             layoutData: source.property(kTISPropertyUnicodeKeyLayoutData)
+                ?? InputMethodLayout.data(for: id)
         )
     }
 
@@ -58,8 +66,8 @@ extension InputSource {
     /// runtime; if a future macOS drops it, `LanguageProfile` falls back to the language code.
     private static func systemBadge(of source: TISInputSource) -> String? {
         guard let key = iconLabelsKey else { return nil }
-        let labels: [String: String]? = source.property(key as CFString)
-        return labels?["Primary"]
+        let labels: [String: Any]? = source.property(key as CFString)
+        return labels?["Primary"] as? String
     }
 
     private static let iconLabelsKey: String? = {

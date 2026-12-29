@@ -13,6 +13,20 @@ public struct KeyLegend: Hashable, Sendable {
     }
 
     public static let empty = KeyLegend(text: "")
+
+    /// The text to draw. An Arabic or Hebrew mark gets a dotted circle in place of the letter it
+    /// goes on. For Hindi, Thai and the scripts after them, the system fonts add one themselves.
+    public var label: String {
+        guard let first = text.unicodeScalars.first, first.value < 0x0900,
+            first.properties.generalCategory == .nonspacingMark
+        else { return text }
+        return "\u{25CC}" + text
+    }
+
+    /// Whether the text fills a whole square, as Chinese, Japanese and Korean characters do.
+    public var isFullWidth: Bool {
+        text.unicodeScalars.first.map { $0.value >= 0x2E80 } ?? false
+    }
 }
 
 /// Turns key codes into characters using the layout data macOS itself uses, which is why no

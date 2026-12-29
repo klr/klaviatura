@@ -50,6 +50,8 @@ struct SuggestionEngineTests {
         #expect(engine.removesSpace(after: "привіт", before: ",", language: "uk"))
         #expect(engine.removesSpace(after: "hej", before: ".", language: "sv"))
         #expect(!engine.removesSpace(after: "hej", before: "d", language: "sv"))
+        #expect(engine.removesSpace(after: "مرحبا", before: "،", language: "ar"))
+        #expect(!engine.removesSpace(after: "مرحبا", before: "ا", language: "ar"))
     }
 
     @Test func unknownLanguagesAndEmptyTextGiveNothing() async {

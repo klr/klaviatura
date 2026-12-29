@@ -20,6 +20,7 @@ struct SuggestionBar: View {
                 .transition(.opacity)
             }
         }
+        .environment(\.layoutDirection, model.isRightToLeft ? .rightToLeft : .leftToRight)
         .padding(.horizontal, metrics.barHeight * 0.12)
         .frame(height: metrics.barHeight)
         .overlayBackground(

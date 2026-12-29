@@ -1,3 +1,4 @@
+import AppKit
 import Testing
 
 @testable import KlaviaturaCore
@@ -12,6 +13,9 @@ struct TypedTextTests {
         ("п'ят", "п'ят"),
         ("пʼят", "пʼят"),
         ("he said 'hel", "hel"),
+        ("מדינת צה״ל", "צה״ל"),
+        ("मुझे चा", "चा"),
+        ("من می\u{200C}خو", "می\u{200C}خو"),
         ("", ""),
         ("'", ""),
     ])
@@ -31,6 +35,38 @@ struct TypedTextTests {
         #expect(replacement.deleteCount == deletes)
         #expect(replacement.insertion == inserts)
         #expect(typed.dropLast(replacement.deleteCount) + replacement.insertion == target)
+    }
+
+    @Test(arguments: [
+        ("चा", "चाय ", 0, "य "),
+        ("कि", "की ", 1, "\u{940} "),
+        ("กี่", "กา ", 2, "\u{E32} "),
+    ])
+    func replacementCountsMarksOnLetters(
+        typed: String, target: String, deletes: Int, inserts: String
+    ) {
+        let replacement = TextReplacement(from: typed, to: target)
+        #expect(replacement.deleteCount == deletes)
+        #expect(Array(replacement.insertion.unicodeScalars) == Array(inserts.unicodeScalars))
+    }
+
+    /// Picking a suggestion presses the delete key, so the count has to match what apps do.
+    @MainActor
+    @Test(arguments: [
+        "kaffe", "привіт", "café", "cafe\u{301}", "tiếng", "स्त्री", "क्षेत्र", "น้ำ", "กี่", "مَرْحَبًا",
+        "می\u{200C}خواهم", "שָׁלוֹם", "한국어", "👩‍👩‍👧🇸🇪",
+    ])
+    func deletingMatchesAppKit(word: String) {
+        let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 50))
+        view.string = word
+        view.setSelectedRange(NSRange(location: word.utf16.count, length: 0))
+        var text = word
+        while !text.isEmpty {
+            text.deleteBackward()
+            view.deleteBackward(nil)
+            #expect(Array(text.utf16) == Array(view.string.utf16))
+            guard text.utf16.count == view.string.utf16.count else { return }
+        }
     }
 
     @Test func bufferFollowsTyping() {
@@ -60,6 +96,13 @@ struct TypingBufferSyncTests {
         #expect(buffer.isReflected(in: "Маріє, прив\u{A0}"))
     }
 
+    @Test func recognizesAMarkAddedToAnEarlierLetter() {
+        var buffer = TypingBuffer()
+        buffer.insert("\u{93E}")
+        #expect(buffer.isReflected(in: "मुझे चा"))
+        #expect(!buffer.isReflected(in: "मुझे च"))
+    }
+
     @Test func adoptsWhatTheAppChanged() {
         var buffer = TypingBuffer()
         buffer.insert("teh ")
@@ -87,6 +130,14 @@ struct LayoutVisibilityTests {
         visibility.applyFirstLaunchDefaults(sources: [swedish, english], current: english)
         #expect(visibility.isShown(for: english))
         #expect(!visibility.isShown(for: swedish))
+    }
+
+    /// Pinyin writes Chinese with the keys A to Z, so there is nothing to look up.
+    @MainActor
+    @Test func inputMethodsGoByTheirKeys() throws {
+        let visibility = LayoutVisibility()
+        #expect(visibility.isShown(for: try installedSource("com.apple.inputmethod.Korean.2SetKorean")))
+        #expect(!visibility.isShown(for: try installedSource("com.apple.inputmethod.SCIM.ITABC")))
     }
 
     @Test func choicesWin() {

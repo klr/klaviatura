@@ -54,9 +54,12 @@ struct KeyTranslatorTests {
             ])
     }
 
-    @Test func layoutWithoutAProfileWorksToo() throws {
-        #expect(
-            try rows("com.apple.keylayout.German")[1...] == ["qwertzuiopü+", "asdfghjklöä#", "<yxcvbnm,.-"])
+    @Test func marksGetACircleWhereTheFontHasNone() {
+        #expect(KeyLegend(text: "\u{64E}").label == "\u{25CC}\u{64E}")
+        #expect(KeyLegend(text: "\u{5BF}").label == "\u{25CC}\u{5BF}")
+        #expect(KeyLegend(text: "\u{E31}").label == "\u{E31}")
+        #expect(KeyLegend(text: "ש").label == "ש")
+        #expect(KeyLegend.empty.label.isEmpty)
     }
 
     @Test func deadKeysAreMarked() throws {

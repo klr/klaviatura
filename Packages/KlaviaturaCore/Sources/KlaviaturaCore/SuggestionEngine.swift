@@ -67,7 +67,9 @@ public final class SuggestionEngine {
     /// Whether the space added after an accepted suggestion should go when `next` is typed,
     /// as in "word ," becoming "word,".
     public func removesSpace(after word: String, before next: String, language: String) -> Bool {
-        checker.deletesAutospaceBetweenString(
+        // macOS overlooks these, though Arabic and Persian use them just like , ; and ?
+        if let mark = next.first, "\u{60C}\u{61B}\u{61F}".contains(mark) { return true }
+        return checker.deletesAutospaceBetweenString(
             word + " ", andString: next, language: dictionary(for: language))
     }
 
