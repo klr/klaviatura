@@ -21,6 +21,8 @@ struct KeyView: View {
 
     var body: some View {
         KeyLabel(model: model, unit: unit)
+            // Center on the part that runs the full height, clear of the missing corner.
+            .padding(.leading, unit * model.key.notch)
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .legendHalo(style, isHidden: model.isPressed || model.isActive)

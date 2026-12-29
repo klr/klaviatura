@@ -22,9 +22,9 @@ struct PhysicalKeyboardTests {
     }
 
     @Test(arguments: KeyboardShape.allCases)
-    func typingRowsReachTheRightEdge(shape: KeyboardShape) {
+    func rowsReachTheRightEdge(shape: KeyboardShape) {
         let keys = PhysicalKeyboard(shape: shape).keys
-        for row in 0..<4 {
+        for row in 0..<Int(PhysicalKeyboard.rows) {
             let inRow = keys.filter { $0.y <= Double(row) && Double(row) < $0.y + $0.height }
             #expect(inRow.map { $0.x + $0.width }.max() == PhysicalKeyboard.columns)
         }

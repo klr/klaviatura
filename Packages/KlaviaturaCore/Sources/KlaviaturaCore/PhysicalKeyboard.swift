@@ -145,10 +145,10 @@ public struct PhysicalKeyboard: Hashable, Sendable {
             ]
         )
         keys += [
-            PhysicalKey(kVK_LeftArrow, .arrow(.left), x: 11.5, y: 4.5, height: 0.5),
+            PhysicalKey(kVK_LeftArrow, .arrow(.left), x: 11.5, y: 4),
             PhysicalKey(kVK_UpArrow, .arrow(.up), x: 12.5, y: 4, height: 0.5),
             PhysicalKey(kVK_DownArrow, .arrow(.down), x: 12.5, y: 4.5, height: 0.5),
-            PhysicalKey(kVK_RightArrow, .arrow(.right), x: 13.5, y: 4.5, height: 0.5),
+            PhysicalKey(kVK_RightArrow, .arrow(.right), x: 13.5, y: 4),
         ]
         self.keys = keys
     }
