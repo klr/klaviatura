@@ -150,7 +150,6 @@ let supportedLayouts = [
 ]
 
 @MainActor
-@Suite(.serialized)
 struct SupportedLayoutTests {
     @Test(arguments: supportedLayouts)
     func keysMatchTheLayout(_ layout: SupportedLayout) throws {
@@ -171,27 +170,6 @@ struct SupportedLayoutTests {
         #expect(LayoutVisibility().isShown(for: source) == layout.showsByDefault)
     }
 
-    @Test(arguments: supportedLayouts)
-    func completesWords(_ layout: SupportedLayout) async throws {
-        let engine = SuggestionEngine()
-        let language = try installedSource(layout.id).profile.spellingLanguage
-        guard let (dictionary, word) = layout.spelling else {
-            #expect(language.flatMap(engine.dictionary) == nil)
-            return
-        }
-        #expect(language.flatMap(engine.dictionary) == dictionary)
-
-        // macOS loads the words of a language after they are first asked for.
-        var words: [String] = []
-        for _ in 0..<20 {
-            words = await engine.suggestions(for: TypedText(word), language: dictionary).map(\.text)
-            if words.dropFirst().contains(where: { $0.hasPrefix(word) }) { break }
-            try await Task.sleep(for: .milliseconds(250))
-        }
-        #expect(words.first == word)
-        #expect(words.dropFirst().contains { $0.hasPrefix(word) }, "\(words)")
-    }
-
     @Test func latinInputMethodsHaveNoLettersOfTheirOwn() throws {
         for id in ["Kotoeri.RomajiTyping.Japanese", "VietnameseIM.VietnameseTelex"] {
             let source = try installedSource("com.apple.inputmethod." + id)
@@ -205,10 +183,28 @@ struct SupportedLayoutTests {
         romaji.layoutData = try installedSource("com.apple.keylayout.French").layoutData
         #expect(romaji.hasLatinKeys)
     }
+}
 
-    @Test func britishEnglishUsesBritishSpelling() async {
-        let typed = TypedText("my favourite colo")
-        let words = await SuggestionEngine().suggestions(for: typed, language: "en_GB").map(\.text)
+/// Part of the other dictionary tests because they all share one spell checker, and its language.
+extension SuggestionEngineTests {
+    @Test(arguments: supportedLayouts)
+    func completesWords(_ layout: SupportedLayout) async throws {
+        let language = try installedSource(layout.id).profile.spellingLanguage
+        guard let (dictionary, word) = layout.spelling else {
+            #expect(language.flatMap(engine.dictionary) == nil)
+            return
+        }
+        #expect(language.flatMap(engine.dictionary) == dictionary)
+
+        let words = try await words(for: word, language: dictionary) {
+            $0.dropFirst().contains { $0.hasPrefix(word) }
+        }
+        #expect(words.first == word)
+        #expect(words.dropFirst().contains { $0.hasPrefix(word) }, "\(words)")
+    }
+
+    @Test func britishEnglishUsesBritishSpelling() async throws {
+        let words = try await words(for: "my favourite colo", language: "en_GB") { $0.contains("colour") }
         #expect(words.contains("colour"))
         #expect(!words.contains("color"))
     }

@@ -9,39 +9,58 @@ import Testing
 struct SuggestionEngineTests {
     let engine = SuggestionEngine()
 
-    @Test func swedishMatchesTheSystemViewer() async {
-        let words = await engine.suggestions(for: TypedText("suggestion"), language: "sv").map(\.text)
-        #expect(words == ["suggestion", "suggestionens", "suggestionen", "suggestioners", "suggestionernas"])
+    /// Asks again until the answer is complete, for up to five seconds. macOS loads the words of
+    /// a language after they are first asked for, and until then it only knows a few.
+    func words(
+        for text: String, language: String, until isComplete: ([String]) -> Bool
+    ) async throws -> [String] {
+        var words: [String] = []
+        for _ in 0..<50 {
+            words = await engine.suggestions(for: TypedText(text), language: language).map(\.text)
+            if isComplete(words) { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        return words
     }
 
-    @Test func swedishStaysSwedish() async {
-        let words = await engine.suggestions(for: TypedText("jag vill ha en kopp kaf"), language: "sv").map(
-            \.text)
+    @Test func swedishMatchesTheSystemViewer() async throws {
+        let expected = ["suggestion", "suggestionens", "suggestionen", "suggestioners", "suggestionernas"]
+        let words = try await words(for: "suggestion", language: "sv") { $0 == expected }
+        #expect(words == expected)
+    }
+
+    @Test func swedishStaysSwedish() async throws {
+        let words = try await words(for: "jag vill ha en kopp kaf", language: "sv") {
+            $0.count == SuggestionEngine.limit
+        }
         #expect(words.first == "kaf")
         #expect(words.contains("kaffekoppen") || words.contains("kaffe"))
         #expect(!words.contains("kaffebønner"))
     }
 
-    @Test func ukrainianStaysUkrainian() async {
-        let words = await engine.suggestions(for: TypedText("я хочу каву з мол"), language: "uk").map(\.text)
+    @Test func ukrainianStaysUkrainian() async throws {
+        let words = try await words(for: "я хочу каву з мол", language: "uk") {
+            $0.count == SuggestionEngine.limit
+        }
         #expect(words.count == SuggestionEngine.limit)
         #expect(!words.contains { $0.contains(/[ыэъё]/) })
     }
 
-    @Test func ukrainianPredictsTheNextWord() async {
+    @Test func ukrainianPredictsTheNextWord() async throws {
+        _ = try await words(for: "добрий ", language: "uk") { $0.contains("день") }
         let suggestions = await engine.suggestions(for: TypedText("добрий "), language: "uk")
         #expect(suggestions.contains { $0.text == "день" })
         #expect(suggestions.allSatisfy { $0.replacing.isEmpty && !$0.isTypedWord })
     }
 
-    @Test func misspellingsGetCorrected() async {
-        let words = await engine.suggestions(for: TypedText("прівіт"), language: "uk").map(\.text)
+    @Test func misspellingsGetCorrected() async throws {
+        let words = try await words(for: "прівіт", language: "uk") { $0.contains("привіт") }
         #expect(words.first == "прівіт")
         #expect(words.contains("привіт"))
     }
 
-    @Test func usEnglishUsesAmericanSpelling() async {
-        let words = await engine.suggestions(for: TypedText("my favorite colo"), language: "en").map(\.text)
+    @Test func usEnglishUsesAmericanSpelling() async throws {
+        let words = try await words(for: "my favorite colo", language: "en") { $0.contains("color") }
         #expect(words.contains("color"))
         #expect(!words.contains("colour"))
     }
